@@ -1,0 +1,23 @@
+study,survey_year,interviews_in_study,zone,town,survey_pct,model_pct,gap_pts,notes
+West Northamptonshire (Lambert Smith Hampton 2022),2021,102 in zone,10 Brackley,Brackley,62,63,-1,All food shopping in-store; main food shop 64%. Model weighted like the survey sample (three-quarters from Brackley sectors)
+Buckinghamshire Retail Evidence (Lichfields 2025),2023,n/a,Buckingham and Winslow,Buckingham,84,58,26,Headline only; zone and definition of local not checked against the study's map
+Herefordshire (Nexus 2022),2022,750,1A Hereford City,Hereford,98,99,-1,Main food shop in-store
+Herefordshire (Nexus 2022),2022,750,1B Hereford Rural,Hereford,77,79,-2,
+Herefordshire (Nexus 2022),2022,750,2 Kington,Kington,53,79,-26,One sector; 16 interviews; Hereford beyond the model's 15-mile reach
+Herefordshire (Nexus 2022),2022,750,3 Leominster,Leominster,91,69,22,
+Herefordshire (Nexus 2022),2022,750,4 Bromyard,Bromyard,33,60,-27,One sector; 31 interviews
+Herefordshire (Nexus 2022),2022,750,5 Ledbury,Ledbury,92,71,21,
+Herefordshire (Nexus 2022),2022,750,6 Ross-on-Wye,Ross-on-Wye,86,70,16,
+Uttlesford (Nexus 2023),2023,607,1 Saffron Walden,Saffron Walden,93,68,25,
+Uttlesford (Nexus 2023),2023,607,2 Stansted and Takeley,Bishop's Stortford,61,46,15,Model sends 41% elsewhere against survey 8%
+Uttlesford (Nexus 2023),2023,607,3 Great Dunmow,Great Dunmow,76,43,33,
+Uttlesford (Nexus 2023),2023,607,4 Royston area,Royston,79,65,14,
+Uttlesford (Nexus 2023),2023,607,5 Haverhill and Sawston,Haverhill,74,66,8,
+Uttlesford (Nexus 2023),2023,607,6 Braintree and Chelmsford edge,Braintree,36,35,1,Split Braintree/Chelmsford right; Great Dunmow 2% model vs 22% survey
+Vale of White Horse and South Oxfordshire (Nexus),2022,1405,1 Abingdon,Abingdon-on-Thames,89,89,0,Interviews given by zone only; sectors weighted by households
+Vale of White Horse and South Oxfordshire (Nexus),2022,1405,4 Faringdon,Faringdon,66,43,23,
+Vale of White Horse and South Oxfordshire (Nexus),2022,1405,5 Wantage and Grove,Wantage,55,61,-6,
+Vale of White Horse and South Oxfordshire (Nexus),2022,1405,6 Didcot,Didcot,99,88,11,
+Vale of White Horse and South Oxfordshire (Nexus),2022,1405,7 Wallingford and Goring,Wallingford,47,31,16,
+Vale of White Horse and South Oxfordshire (Nexus),2022,1405,9 Henley-on-Thames,Henley-on-Thames,92,81,11,
+Vale of White Horse and South Oxfordshire (Nexus),2022,1405,13 Thame,Thame,30,34,-4,

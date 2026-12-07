@@ -1,0 +1,6 @@
+version,towns,line_rule,line_m2_per_1000hh,brackley,brackley_more_space_than_pct,brackley_corner,Hidden larder,Local food town,Food commuter town,Supermarket town
+"A published (town only, FSA name search)",564,"median of 564 published towns, rounded to whole m2",16.0,26.3,68,Hidden larder,125,157,164,118
+"B T76 town only (FSA+Overture, dead websites out, Brackley hand-checked)",567,"median of 567 side-run towns, rounded to whole m2",40.0,19.5,22,Food commuter town,124,156,175,112
+"C T76 town + 5 miles (default: market stalls as shops, dead websites out)",567,"median of 567, unrounded",91.0,87.2,47,Food commuter town,145,139,154,129
+"C-strict town + 5 miles, Overture-only shops kept only if website verdict is live or live-unclear or social",567,"median of 567, unrounded",67.8,87.2,63,Hidden larder,148,136,151,132
+"C-FSA town + 5 miles, FSA name search only",567,"median of 567, unrounded",33.1,67.9,81,Hidden larder,149,135,150,133

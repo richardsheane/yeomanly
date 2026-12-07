@@ -1,0 +1,11 @@
+step,what_it_catches,overture_only_entries
+start,Overture-only independents after the website filter (and the Brackley hand checks),8696
+R2 moved pins,"a full postcode more than 3 km from the map point: the point moves to the postcode, the entry stays",642
+R1 duplicate,"same shop as a counted FSA or hand-added independent (same postcode with the same kind or a like name; a like name within 250 m; the same name within 1.5 km), or a second Overture entry for one shop",1739
+R5 baker without a shop,"a baker or cake maker with no shop on the business rates list at its postcode (most are home bakers)",1359
+R3 not a shop,"name or website title says wedding or celebration cakes, cupcakes, catering, hog roast, wholesale, gifts, car dealer, parcel counter; Overture category wholesaler or charity shop; cake makers named for cakes",456
+R6 FSA says not a shop,"the same business is in the FSA register as a cafe, takeaway, sandwich shop, pub, caterer or distributor (farm shops, butchers, greengrocers, fishmongers and village shops exempt)",101
+R4 chain,chains the chain list missed,17
+kept,,5024
+test on hand-checked towns,"5 towns checked by hand: all 10 real shops kept; 21 of 30 duds caught (2 more already out for dead websites)",
+random check of kept entries,"30 kept entries near towns, each searched on the web: 11 real, 7 not food shops (R6, added afterwards, now catches 2 of them), 12 no trace found",30

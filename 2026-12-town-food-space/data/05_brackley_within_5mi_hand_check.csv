@@ -1,0 +1,17 @@
+name,kind,m2,miles,place,in_tc,source,postcode,check
+Caked in Bread Ltd,baker,74.6,0.1,Brackley,True,FSA name search (Other catering premises),NN13 7DP,out (now The Old Bakery: same shop)
+The Old Bakery,baker,62.6,0.1,Brackley,True,FSA name search (Retailers - other),NN13 7DP,"in (mainly café, sells bread; count it)"
+Brackley Kitchen Deli,deli,59.2,0.1,Brackley,True,FSA name search (Retailers - other),NN13 7DP,in (on Supperton)
+Seasonal asparagus stall,greengrocer,64.5,0.1,Brackley,True,"Overture only (greengrocer, 0.50)",,"out: same stall, wrong map point"
+SR Smith & Sons Butchers,butcher,73.1,0.2,Brackley,True,"Overture only (butcher_shop, 0.84)",NN13 7,"in (The Brackley Butcher, on Supperton)"
+Forge Coffee,village_shop,85.1,1.2,Evenley,False,FSA name search (Retailers - other),NN13 5SQ,"in (Evenley Forge, on Supperton)"
+Barnowl Jerseys,farm_shop,105.4,1.7,Evenley,False,"FSA Manufacturers/packers, kind from Overture",NN13 5SD,"in (Barnowl Farm Shop, on Supperton)"
+Mellow Meats Ltd,butcher,73.1,2.1,Turweston,False,FSA name search (Retailers - other),NN13 5YD,in (on Supperton)
+Westbury Community Shop And Cafe,village_shop,66.5,2.3,Westbury,False,FSA name search (Restaurant/Cafe/Canteen),NN13 5LA,in (on Supperton)
+Seasonal asparagus stall,greengrocer,64.5,2.8,Westbury,False,"Overture only (produce_store, 0.85)",,in as a seasonal stall (15 m2 x 3/12)
+Glebe Farm Shop Farthinghoe Ltd,farm_shop,105.4,2.8,Farthinghoe,False,FSA name search (Retailers - other),NN13 6DN,in (on Supperton)
+Old Park Organics,farm_shop,17.6,4.6,Syresham,False,hand-added,NN13 5PT,in (on Supperton)
+Costow Farm Produce,farm_shop,105.4,4.6,Marston St Lawrence,False,"Overture only (nan, 0.97)",OX17 2DE,in (on Supperton)
+Boycott Farm Shop,farm_shop,105.4,4.9,Buffler's Holt,False,hand-added,MK18 5DJ,in (on Supperton)
+Boycott Farm Shop,farm_shop,228.3,5.0,Buffler's Holt,False,"Overture only (butcher_shop, 1.00)",MK18 5DJ,out (duplicate of the hand-added entry)
+Excluded after the hand check (pooled: 9 listings of 8 businesses),mixed,629.5,0 to 5,,,Overture only (8 listings) and FSA name search (1),,"out: closed, out of date, or not a shop open to the public. Pooled in the public edition; 2 of the 9 would also be dropped by the website filter"

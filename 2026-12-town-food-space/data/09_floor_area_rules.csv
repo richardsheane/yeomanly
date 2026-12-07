@@ -1,0 +1,16 @@
+item,rule,basis,share_real_measure
+Supermarket (Geolytix),Rates-list floor area matched by postcode and retailer name or nearest named entry within 700 m (0.5-2.5x band); else median for retailer and band,VOA 2026 rating list (gross internal for superstores),46% of 19229 stores matched
+Independent: baker,Rates-list area by postcode then name word/house number/only food shop; 8-1500 m2; else median 75 m2 (IQR 52-114),VOA 2026,56% of 2659
+Independent: butcher,as above; median 73 (53-108),VOA 2026,65% of 2727
+Independent: cheese,as above; median 62 (35-88),VOA 2026,50% of 163
+Independent: deli,as above; median 66 (45-102),VOA 2026,56% of 750
+Independent: farm shop,as above; median 105 (54-231),VOA 2026,53% of 803
+Independent: fishmonger,as above; median 71 (49-109),VOA 2026,59% of 239
+Independent: greengrocer,as above; median 64 (44-94),VOA 2026,54% of 410
+Independent: village shop,as above; median 66 (47-97),VOA 2026,65% of 668
+Overture-only independent,Same matching; else median for kind (59-105 m2),VOA 2026,4630 of 12022 (39%)
+Part-time shop,Size x days open / 6,Assumption; set only for hand-added shops (e.g. Old Park Organics 105 x 1/6 = 18 m2),n/a
+Market stall (published run),15 m2 x days / 6; FSA-named market = 10 stalls 1 day/week; market hall = 20 stalls 6 days,Assumption,n/a
+Market stall (T76 side run),Median rates-list size for the stall's kind x days / 6; unknown stalls ~70 m2 each,Author's decision 7 Dec,n/a
+"Stall, shed, honesty box, roadside stall (T76)",15 m2 x days / 6 x season months / 12; set by hand only,Author's decision 7 Dec (e.g. a seasonal asparagus stall 15 x 3/12 = 3.75 m2),n/a
+Weekly markets on the grid,Excluded from the town-only grid (A and B); included in C (stalls sized like shops); covered markets open most days count like shops,Decision 7 Dec,n/a

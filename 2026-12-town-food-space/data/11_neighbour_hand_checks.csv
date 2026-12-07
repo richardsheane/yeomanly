@@ -1,0 +1,6 @@
+town,m2_per_1000hh_5mi_before_cleaning,m2_per_1000hh_5mi_hand_checked,m2_per_1000hh_5mi_rule_cleaned,listings_before,listings_after_hand_check,note
+Towcester,122.8,70.7,70.7,21,12,
+Buckingham,76.2,70.1,79.9,12,11,
+Banbury,49.0,32.5,40.4,17,11,
+Bicester,48.9,34.2,40.4,15,10,
+Brackley,,87.3,87.3,,,"checked by hand first (see 05); its hand corrections are used in the rule-cleaned run too"

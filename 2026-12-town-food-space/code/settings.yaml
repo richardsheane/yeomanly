@@ -1,0 +1,583 @@
+# Town catchments: every assumption in one place.
+# Change a value, rerun `python -I towns.py run`, and the results come out
+# again, labelled with the settings that made them (results/<run>/settings_used.yaml).
+# Distances are straight-line metres in British National Grid (EPSG:27700).
+
+label: "2026-12 gravity model, first try"
+
+paths:
+  raw: raw          # downloads land here (git-ignored, ~600 MB)
+  cache: cache      # tidied tables (git-ignored)
+  results: results  # small outputs, committed
+  full: results/full   # the full lists (all centres, villages, side-run detail): git-ignored, made again by towns.py run
+  handover: handover/site-data-towns   # files for the page, ready to copy to site/data/towns/ (committed)
+
+# --- Finding centres: clusters of food shops from the FSA ratings data -------
+clusters:
+  # Food businesses that sell food to take home, by FSA business type.
+  fsa_types:
+    - "Retailers - supermarkets/hypermarkets"
+    - "Retailers - other"
+    - "Farmers/growers"
+  link_distance_m: 400     # shops within this of each other join the same cluster (DBSCAN eps)
+  min_shops: 3             # a cluster needs at least this many food shops (DBSCAN min_samples)
+  supermarket_join_m: 300  # a Geolytix store this close to a cluster's nearest shop counts as in it
+
+# --- Merging clusters into centres --------------------------------------------
+merge:
+  # Clusters in the same ONS Built-up Area merge into one centre (towns only: a city is never one centre).
+  same_bua: true
+  # Clusters this close to each other merge too (chained), outside cities.
+  town_merge_m: 1500
+  # In cities, clusters this close merge (0 = never), so neighbourhoods stay separate.
+  city_merge_m: 0
+  # A Geolytix store not near any cluster joins the nearest centre within town_merge_m in the same
+  # built-up area (an edge-of-town supermarket). Otherwise it stands alone: it still draws shoppers
+  # in the gravity model if it's at least this big, but can't be a town itself.
+  standalone_min_m2: 280
+
+# --- The gravity model: what makes a centre a town (Huff) ----------------------
+gravity:
+  # Share of an Output Area's spend going to centre j = (A_j^a / d_ij^b) / sum over centres in reach.
+  a: 1.0                     # weight on attractiveness
+  b: 2.0                     # distance decay
+  reach_m: 24140             # 15 miles: centres further away than this don't compete for an area
+  city_reach_m: 8047         # 5 miles for Output Areas inside a city (centres there compete hard)
+  min_distance_m: 800        # distances shorter than this count as this (no one lives in the car park)
+  # A centre is a town if it keeps at least town_keeps of the spend in its home area (the people within
+  # its patch for whom it's the nearest centre), or of its whole patch if keep_measure is "patch".
+  keep_measure: home
+  town_keeps: 0.50
+  city_keeps: 0.30           # the same line for city neighbourhoods (to be tuned)
+  patch_m: 8047              # a town's own patch for the keep test: 5 miles
+  city_patch_m: 2414         # a city neighbourhood's own patch: 1.5 miles (the 1-mile run sets its own)
+  min_attractiveness: 0      # ignore centres weaker than this altogether (0 = keep all)
+
+# Attractiveness = floor area (m2) of the supermarkets, independents and market stalls in a centre.
+# Big and small shops are measured the same way: total floor area from the Valuation Office rating list
+# (see sizes), so a butcher counts for its own 60 or 70 m2, not as a small supermarket.
+attractiveness:
+  band_m2:                               # Geolytix band middles: only used if the rating list hasn't been prepared
+    "< 3,013 ft2 (280m2)": 140
+    "3,013 < 15,069 ft2 (280 < 1,400 m2)": 840
+    "15,069 < 30,138 ft2 (1,400 < 2,800 m2)": 2100
+    "30,138 ft2 > (2,800 m2)": 4000
+  independent_size_multiplier: 1.0       # scales every independent's and market stall's area (the heavy side run uses 3)
+
+# --- Shop sizes: the Valuation Office business rates list (2026, summary valuations) ---------
+# python -I towns.py sizes matches each Geolytix supermarket and each FSA independent to a rating list entry
+# by postcode and address, and keeps its total floor area (gross internal for superstores, net internal
+# for shops: both include back rooms, so they're bigger than selling space, but alike for big and small).
+# Unmatched supermarkets get the median for their retailer and size band; unmatched independents the
+# median for their kind (fallback_m2 only if a kind has no matches at all).
+sizes:
+  use_rating_list: true
+  voa_scat: ["098", "106", "139", "152", "210", "235", "249"]   # farm shops, small food stores, superstores, large foodstores, shops, retail warehouses
+  supermarket_scat: ["106", "139", "152"]
+  shop_scat: ["098", "106", "210", "249"]
+  supermarket_search_m: 700          # if no named entry at the store's postcode, the nearest one this close
+  band_range_m2:                     # Geolytix band, low and high (m2), for a sanity check on the match
+    "< 3,013 ft2 (280m2)": [20, 280]
+    "3,013 < 15,069 ft2 (280 < 1,400 m2)": [280, 1400]
+    "15,069 < 30,138 ft2 (1,400 < 2,800 m2)": [1400, 2800]
+    "30,138 ft2 > (2,800 m2)": [2800, 30000]
+  band_slack: [0.5, 2.5]             # a matched area may be this far outside its band (rating areas include back rooms)
+  independent_range_m2: [8, 1500]    # matches outside this are ignored
+  retailer_words:
+    Tesco: ["TESCO"]
+    Sainsburys: ["SAINSBURY"]
+    Asda: ["ASDA"]
+    Morrisons: ["MORRISON"]
+    Aldi: ["ALDI"]
+    Lidl: ["LIDL"]
+    Waitrose: ["WAITROSE", "JOHN LEWIS"]
+    Marks and Spencer: ["MARKS", "M & S", "M&S"]
+    Iceland: ["ICELAND"]
+    Budgens: ["BUDGENS"]
+    Farmfoods: ["FARMFOODS"]
+    Heron: ["HERON"]
+    Spar: ["SPAR"]
+    Cook: ["COOK"]
+    Centra: ["CENTRA"]
+    Booths: ["BOOTHS"]
+    Costco: ["COSTCO"]
+    Makro: ["MAKRO"]
+    Whole Foods Market: ["WHOLE FOODS"]
+    Planet Organic: ["PLANET ORGANIC"]
+    The Co-operative Group: ["CO-OP", "CO OP", "COOPERATIVE", "CO-OPERATIVE"]
+    Central England Co-operative: ["CO-OP", "CO OP", "COOPERATIVE", "CO-OPERATIVE"]
+    The Southern Co-operative: ["CO-OP", "CO OP", "COOPERATIVE", "CO-OPERATIVE"]
+    Midcounties Co-operative: ["CO-OP", "CO OP", "COOPERATIVE", "CO-OPERATIVE", "MID-COUNTIES", "MIDCOUNTIES"]
+    East of England Co-operative: ["CO-OP", "CO OP", "COOPERATIVE", "CO-OPERATIVE"]
+    Lincolnshire Co-operative: ["CO-OP", "CO OP", "COOPERATIVE", "CO-OPERATIVE"]
+    Heart of England Co-operative: ["CO-OP", "CO OP", "COOPERATIVE", "CO-OPERATIVE"]
+  # Words of a shop's name that are too common to match on.
+  name_stop_words: ["THE", "SHOP", "SHOPS", "FARM", "FARMS", "LTD", "LIMITED", "AND", "BUTCHER", "BUTCHERS", "BAKERY",
+                    "BAKERS", "BAKER", "FAMILY", "FOOD", "FOODS", "FINE", "FRESH", "FISH", "DELI", "CAFE", "STORE", "STORES",
+                    "STREET", "ROAD", "HIGH", "MARKET", "COUNTRY", "VILLAGE", "COMMUNITY", "HOUSE", "PLACE", "CHEESE",
+                    "KITCHEN", "MEATS", "MEAT", "GREENGROCER", "GREENGROCERS", "FRUIT", "VEGETABLES", "PRODUCE", "QUALITY",
+                    "TRADITIONAL", "LOCAL", "HOME", "GENERAL", "UNIT", "OCCUPIER", "PREMISES", "DELICATESSEN", "SONS"]
+  fallback_m2: {butcher: 40, baker: 40, greengrocer: 40, fishmonger: 40, cheese: 40, deli: 40, farm_shop: 150, village_shop: 60}
+
+# --- Markets: sized by their stalls ------------------------------------------------
+# A market's area = food stalls x stall_m2 x days a week / 6 (a shop is open about six days a week).
+markets:
+  stall_m2: 15                   # a 3 m stall with room to queue
+  default_food_stalls: 10        # a market found in the FSA names, stalls unknown
+  default_days_per_week: 1
+  daily_words: ["market hall", "indoor market"]   # these open most days with more stalls
+  daily: {food_stalls: 20, days_per_week: 6}
+  # Markets checked by hand (Supperton's listings). Food stalls by kind; non-food stalls don't count.
+  extra:
+    - name: "Brackley Charter Market"
+      postcode: "NN13 7AB"         # Market Place, the piazza outside the Town Hall
+      days_per_week: 1             # Fridays, 7am to 2pm; 8 to 10 stalls in all, with plants and flowers
+      stalls: {greengrocer: 1, baker: 1, fishmonger: 1, butcher: 1, cheese: 1}   # Ben's Fruit and Veg, Isla Jane Bakery, J Adams Fresh Fish, Mellow Meats, The Cheese Room
+
+# --- Categories: each kind of shop competes only for its own slice of spend ---------------
+# The gravity model runs once per slice. Supermarkets sell every slice, so their floor area is spread across
+# the slices by their share of spend; an independent's area is spread over the slices it sells. A butcher's
+# 60 m2 then competes with the supermarkets' meat aisles, not their whole floor.
+# Slices: shares of weekly spend on food and drink at home, ONS Family Spending FYE 2025, table A35 (England).
+categories:
+  enabled: true
+  lines:                     # Family Spending line numbers in each slice
+    bread: ["1.1.1", "1.1.2", "1.1.3", "1.1.4"]
+    meat: ["1.1.5", "1.1.6", "1.1.7", "1.1.8", "1.1.9", "1.1.10"]
+    fish: ["1.1.11"]
+    dairy: ["1.1.12", "1.1.13", "1.1.14", "1.1.15", "1.1.16"]
+    fruit_veg: ["1.1.19", "1.1.20", "1.1.21", "1.1.22", "1.1.23", "1.1.24", "1.1.25", "1.1.26", "1.1.27"]
+    other: ["1.1.17", "1.1.18", "1.1.28", "1.1.29", "1.1.30", "1.1.31", "1.1.32", "1.1.33", "1.2"]
+    alcohol: ["2.1"]
+  kinds:                     # the slices each kind of independent sells
+    butcher: [meat]
+    baker: [bread]
+    greengrocer: [fruit_veg]
+    fishmonger: [fish]
+    cheese: [dairy]
+    deli: [dairy, meat, other]
+    farm_shop: [meat, fruit_veg, dairy, bread, other]
+    village_shop: [bread, dairy, fruit_veg, other, alcohol]
+    market: [fruit_veg, meat, fish, bread, dairy]
+
+# --- What it could offer: the main kinds of food -------------------------------
+offer:
+  # Each kind scores 1 if covered. A supermarket of 280 m2+ covers "supermarket"; small ones only score 0.5.
+  kinds:
+    supermarket: []                            # from Geolytix
+    meat: [butcher, farm_shop]
+    bread: [baker]
+    fruit_veg: [greengrocer, farm_shop, market]
+    dairy_cheese: [cheese, deli, farm_shop]
+    fish: [fishmonger]
+
+# --- What-if: add a shop to a centre and see how its pull shifts -----------------
+# Each entry is used by `python -I towns.py check` when enabled is true (never in the national runs).
+# place: a centre's name (or any OS Open Names place, which then becomes a centre).
+# add: floor_m2 (a new or bigger store), independents: {kind: count}, markets: count.
+what_if:
+  - {enabled: true, place: "Shipston-on-Stour", note: "a 1,000 m2 supermarket", add: {floor_m2: 1000}}
+  - {enabled: true, place: "Deddington", note: "a butcher and a weekly market", add: {independents: {butcher: 1}, markets: 1}}
+  - {enabled: true, place: "Brackley", note: "a weekly market and a greengrocer", add: {independents: {greengrocer: 1}, markets: 1}}
+
+# --- Types: a diagnosis of what would help independent food grow in a place like this ---------
+# Not a contest between towns: if someone buys from a butcher in the next town, that's still a win for
+# local food. The types say what kind of help fits a place, not where people should shop.
+# Pull type, from the in-store shares (before online), so online doesn't move the types:
+#   home_pull = share kept of its home area; edge_gap = home_pull minus the share kept of the 5-mile patch,
+#   i.e. how far its patch overlaps with its neighbours'.
+#   served by a nearby town: keeps less than served_below          (Deddington)
+#   small pull:              keeps less than small_pull_below      (Shipston-on-Stour)
+#   anchor town:             keeps anchor_home or more, and doesn't overlap a bigger town (Banbury, Shrewsbury)
+#   overlaps a bigger town:  overlap of overlap_gap or more, main neighbour bigger (Towcester and Northampton)
+#   overlaps a similar town: overlap of overlap_gap or more, main neighbour no bigger
+#   holding its own:         the rest: keeps most of its home area, little overlap (Brackley, Buckingham)
+# Offer tag, which cuts across the pull type:
+#   supermarket-led:           an anchor town whose town centre has under supermarket_led_town_centre_below of
+#                              its attractiveness (a floor-space estimate), and whose independents cover at most
+#                              thin_offer_max_kinds of the five kinds (meat, bread, fruit and veg, dairy and cheese, fish)
+#   punching below its weight: offer score of rich_offer_min_score or more (of 6), yet keeps under anchor_home
+types:
+  served_below: 0.20
+  small_pull_below: 0.50
+  anchor_home: 0.80
+  overlap_gap: 0.15
+  supermarket_led_town_centre_below: 0.50
+  thin_offer_max_kinds: 2
+  rich_offer_min_score: 5
+
+# The kind of help that fits each type (used in the summary, README and page data).
+help:
+  anchor town: "Keeps most of its own food spend. A strong base: independents and a market in the centre can build on the people who already shop there."
+  holding its own: "Keeps most of its own patch with little overlap. Room for independents and a market to grow alongside the supermarkets."
+  overlaps a similar town: "Shares its patch with a town of its own size. The two could work together: shared markets, producers selling in both, joint promotion."
+  overlaps a bigger town: "Shares the outer part of its patch with a bigger neighbour. Working together suits it: shared markets, producers selling in both towns, joint promotion of what's local across the area."
+  small pull: "Doesn't hold much of its own spend. Better served by bringing local food to people: vans, honesty shops, collection points, a stall on market day."
+  served by a nearby town: "Most food shopping happens in a nearby town. Vans, honesty shops and collection points can bring local food to it."
+  supermarket-led: "Most of its pull sits in edge-of-town supermarkets (a floor-space estimate, not a sign of empty shops). It needs independents and markets back in the centre."
+  punching below its weight: "Already has a rich local offer, yet keeps less of its spend than that offer deserves. People need to find what's already there: listings, signs, promotion."
+
+# Online grocery: its share comes off the top of every area's spend before the gravity model splits the rest.
+online:
+  share: 0.13          # Worldpanel by Numerator, online share of take-home grocery, 4 weeks to 22 Feb 2026 (13%, highest since July 2021)
+  town_test: in_store  # in_store: the town test and the types use shares of in-store spend, so online doesn't move them;
+                       # all: they use shares of all spend, online included
+
+# --- Stage 1b overlays: extra columns, side by side (no combined score yet) ------
+overlays:
+  producer_types: ["Farmers/growers", "Manufacturers/packers"]   # FSA hygiene-rating types counted as producers
+  approved_kinds: ["abattoir", "cutting plant", "dairy", "egg packer"]   # from the FSA approved establishments list
+  big_supermarket_bands: ["15,069 < 30,138 ft2 (1,400 < 2,800 m2)", "30,138 ft2 > (2,800 m2)"]   # 1,400 m2 and up
+
+# --- Side runs: the same analysis with some settings changed, for comparison ---
+# Each one reruns everything into results/side_<name>/ and lists the towns that change.
+side_runs:
+  heavy_independents:
+    note: "independents and market stalls three times their floor area"
+    attractiveness: {independent_size_multiplier: 3.0}
+
+# --- The old fixed bar, kept as a cross-check column ---------------------------
+food_bar:
+  min_supermarkets: 2           # Geolytix grocery stores of any size in the cluster
+  min_proper_supermarkets: 1    # of which at least this many are bigger than a small convenience store
+  # Geolytix size bands counted as "proper" (280 m2 and up, the Sunday trading line).
+  proper_size_bands:
+    - "3,013 < 15,069 ft2 (280 < 1,400 m2)"
+    - "15,069 < 30,138 ft2 (1,400 < 2,800 m2)"
+    - "30,138 ft2 > (2,800 m2)"
+  # Grocery chains that never count as a supermarket for the bar, whatever their size.
+  not_supermarkets: ["Costco", "Makro", "Dunnes Stores"]
+  min_independents: 1           # butcher, baker, greengrocer, fishmonger, deli, cheese shop or farm shop
+  market_is_bonus: true         # a market adds to the score but isn't required
+
+# Independents are picked out of FSA "Retailers - other" and "Farmers/growers" by
+# words in the business name (case-insensitive, whole words). Chains are excluded.
+independents:
+  words:
+    butcher:     ["butcher", "butchers", "butchery", "meats", "family butcher", "game dealer", "farm beef", "turkeys", "poultry", "venison", "free range pork"]
+    baker:       ["bakery", "bakers", "baker", "bakehouse", "patisserie", "pâtisserie", "boulangerie", "bread", "artisan bakery", "cake shop"]
+    greengrocer: ["greengrocer", "greengrocers", "fruiterer", "fruit and veg", "fruit & veg", "fruit & vegetables", "fruit and vegetables"]
+    fishmonger:  ["fishmonger", "fishmongers", "fish merchant", "fish merchants", "fresh fish", "seafood"]
+    deli:        ["deli", "delicatessen", "delicatessan", "fine foods", "fine food", "provisions"]
+    cheese:      ["cheese", "cheesemonger", "fromagerie", "dairy shop", "farm dairy", "cheese room"]
+    farm_shop:   ["farm shop", "farmshop", "farm butchery", "farm store", "farm kitchen", "honesty shop", "farm produce"]
+    village_shop: ["village shop", "community shop", "village store", "community store", "post office stores"]
+  # Names containing any of these are chains or not food shops, and never count.
+  exclude: ["greggs", "subway", "costa", "starbucks", "cooplands", "birds bakery", "bakers oven",
+            "warrens", "pound bakery", "percy ingle", "the bakery at", "tesco", "sainsbury", "asda",
+            "morrisons", "waitrose", "aldi", "lidl", "iceland", "co-op", "cooperative", "co-operative",
+            "spar", "londis", "costcutter", "premier", "one stop", "nisa", "budgens", "m&s",
+            "marks & spencer", "marks and spencer", "farmfoods", "heron", "pet", "cake decorat",
+            "pizza", "kebab", "chip", "café", "cafe", "coffee", "school", "sandwich", "catering",
+            "wholesale", "cash & carry", "cash and carry", "mobile", "van", "market stall",
+            "online", "home bakery", "from home", "at home", "cakes by", "bakes by", "community larder",
+            "foodbank", "food bank", "community fridge", "cheesecake", "pre-school", "nursery", "fish bar"]
+  # ...unless the name also has one of these (so "Old Town Deli And Cafe" still counts as a deli).
+  keep_despite_exclude: ["deli", "delicatessen", "farm shop", "butcher", "butchers", "bakery"]
+  # Markets: FSA names with these words (a weekly or charter market, a market hall).
+  market_words: ["charter market", "market hall", "farmers market", "farmers' market", "country market", "indoor market", "street market", "weekly market"]
+  # FSA types searched for independents (bakeries and delis are often registered as "other catering").
+  types: ["Retailers - other", "Farmers/growers", "Other catering premises"]
+  # Hand corrections: independents whose names give no clue, checked by hand. "Name|postcode": kind.
+  known:
+    "Taste Of The Country|CV36 4AG": deli    # Shipston: deli, bakery and grocer (Stratford DC, Great British Life)
+    # Supperton's own listings within five miles of Brackley (December 2026):
+    "Mellow Meats Ltd|NN13 5YD": butcher
+    "Glebe Farm Shop Farthinghoe Ltd|NN13 6DN": farm_shop
+    "Westbury Community Shop And Cafe|NN13 5LA": village_shop
+    "Forge Coffee|NN13 5SQ": village_shop         # Evenley Forge: village shop and cafe on the green
+  # Independents not in the FSA data (or not findable there), from Supperton's listings. A shop open fewer
+  # than six days a week counts for days_per_week / 6 of its size.
+  extra:
+    - {name: "Old Park Organics", postcode: "NN13 5PT", kind: farm_shop, days_per_week: 1}   # Old Park Farm; Saturdays 9:30 to 1:30
+    - {name: "Boycott Farm Shop", postcode: "MK18 5DJ", kind: farm_shop}                    # Welsh Lane, near Biddlesden
+  # An independent more than link_distance_m from any cluster joins its town's centre if it's in the same built-up
+  # area within merge.town_merge_m; otherwise it stands alone, like an out-of-town supermarket (a farm shop).
+  # T76: a folder holding fsa_kinds.parquet and overture_only.parquet (made by overture.py) adds the independents found
+  # with Overture Maps places. Off (null) in the main run; overture.py turns it on for its side run.
+  overture: null
+  # OpenStreetMap shop tags, used as well when an OSM extract is in raw/osm/ (optional).
+  osm_shop_tags: ["butcher", "bakery", "greengrocer", "seafood", "deli", "cheese", "farm"]
+
+# --- Naming a centre ---------------------------------------------------------
+naming:
+  # OS Open Names local types used to name centres (nearest within max_m of the cluster middle).
+  town_types: ["City", "Town", "Suburban Area"]
+  max_m: 2500
+  # Places that name villages.
+  village_types: ["Village", "Hamlet"]
+  # Odd built-up-area names, put right by hand (centre name: name to use). Just the ones spotted so far.
+  overrides:
+    "Ysgubor Newydd": "Merthyr Tydfil (Ysgubor Newydd)"   # part of Merthyr Tydfil; the town centre is its own centre
+    "Stairfoot": "Barnsley (Stairfoot)"
+    "Kettlebrook": "Tamworth (Kettlebrook)"
+    "Newerne": "Lydney"
+    "Lower Cambourne": "Cambourne"
+
+# --- Cities: where the smaller neighbourhood patch applies --------------------
+cities:
+  # A centre sits in a "city" when its built-up area has more people (Census 2021) than this.
+  # basis: bua2011 (ONS Built-up Areas Dec 2011, which keep conurbations like Greater Manchester whole)
+  #        or bua2022 (the Dec 2022 ones, which split conurbations into pieces such as Droylsden).
+  basis: bua2011
+  bua2022_majority: 0.5   # a 2022 built-up area counts as city if more than this share of its people are in a 2011 city
+  min_bua_population: 75000
+
+# --- Patches and the greedy choice --------------------------------------------
+runs:
+  towns_5mi:
+    title: "Market towns only, five-mile patches"
+    include: towns          # towns = centres outside cities only
+    town_patch_m: 8047      # 5 miles
+    city_patch_m: null
+    target_coverage: 0.80
+    town_patches_cover_cities: false   # a town's patch stops at the city edge: city people are the neighbourhoods' to cover
+  towns_and_city_1_5mi:
+    title: "Market towns plus city neighbourhoods, 1.5-mile patches in cities (city figures provisional)"
+    provisional_cities: true
+    include: all            # towns and city neighbourhoods
+    town_patch_m: 8047
+    city_patch_m: 2414      # 1.5 miles: more a district than a walkable high street
+    target_coverage: 0.80
+    town_patches_cover_cities: false
+  towns_and_city_1mi:
+    title: "Market towns plus city neighbourhoods, one-mile patches in cities (city figures provisional)"
+    provisional_cities: true
+    include: all
+    town_patch_m: 8047
+    city_patch_m: 1609      # 1 mile, about a 20-minute walk
+    target_coverage: 0.80
+    town_patches_cover_cities: false
+    gravity: {city_patch_m: 1609}   # the city keep test uses the same one-mile home area
+
+greedy:
+  # Stop picking when a new centre adds fewer people than this (keeps run a from trailing on forever).
+  min_new_people: 500
+  max_centres: 5000
+
+# --- Spend: food and drink to have at home only (not eating out) -------------
+spend:
+  # ONS Family Spending, workbook 3 (expenditure by region), FYE 2025. Weekly £ per household.
+  # Read from the workbook by fetch/prepare; the numbers below are filled from it and are
+  # only used if the workbook can't be read.
+  source: "ONS Family Spending FYE 2025, workbook 3, table A35 (by region; codes 1 and 2.1)"
+  weeks_per_year: 52
+  round_to: 100000          # show patch spend to the nearest £0.1m
+
+# --- Checking the bar by hand -------------------------------------------------
+check:
+  around: "Brackley"        # OS Open Names town to centre the check on
+  radius_m: 20000
+  extra_places: ["Deddington", "Shipston-on-Stour"]  # made into centres if they aren't already
+  extra_place_shops_m: 500   # shops within this of an extra place make up its centre
+  # Also list the biggest villages in the radius: their food shops and nearest passing centre.
+  villages_listed: 15
+  overlay_extra_towns: ["Brackley", "Banbury", "Bicester", "Buckingham", "Towcester"]   # added to the overlays table
+  village_people_radius_m: 1000
+
+# --- Shortlists for the handover (results/towns_like_brackley.md, results/overlapping_towns.md) ---
+like_brackley:
+  town: "Brackley"
+  # Towns like Brackley: well-off, lots of families, a couple of km from a big supermarket, holding their own or overlapping a bigger town.
+  income_min: 38000              # net equivalised household income before housing costs (Brackley £42.5k)
+  hh_children_min: 0.27          # share of households with dependent children (Brackley 29%)
+  km_to_big_supermarket: [1.5, 5.0]   # household-weighted km to a store of 1,400 m2 or more (Brackley 2.3)
+  pull_types: ["holding its own", "overlaps a bigger town"]
+  # Ranked by closeness to Brackley on these, each scaled by its spread across all towns.
+  similarity: ["ov_income_bhc", "ov_pct_hh_children", "ov_km_to_big_supermarket", "log_people"]
+  listed: 40
+overlapping:
+  pull_types: ["overlaps a bigger town", "overlaps a similar town"]
+  listed: 40     # ranked by overlap spend: how much of the patch's spend goes to neighbouring centres
+
+# --- Page data -----------------------------------------------------------------
+# handover/site-data-towns/ gets the lean set the page uses (towns.geojson and meta.json); the full set (every
+# field, patches, villages, coverage curve, provisional cities) goes to results/full/site-data-towns-full/.
+page:
+  run: towns_5mi                 # the market-town run the page shows
+  city_run: towns_and_city_1_5mi # provisional city neighbourhoods (full set only)
+  city_compare_run: towns_and_city_1mi
+  patch_simplify_m: 150          # simplify patch outlines (metres) to keep the file small
+  coord_dp: 4                    # decimal places for lat/lon (about 10 m)
+  village_dp: 3                  # village positions rounded to about 100 m
+  lookalikes: 5                  # towns listed as like each town
+  lookalike_type_penalty: 1.0    # a town of another pull type counts this much further away (in spreads)
+
+# --- Checks against council retail studies (python -I towns.py validate) ---------------
+validate:
+  west_northants:
+    title: "West Northamptonshire retail study (2022), Zone 10"
+    source: "Retail and Town Centre Uses Study, April 2022, Lambert Smith Hampton for West Northamptonshire Council (local plan evidence base): Volume 3, household survey tables, summer 2021, 102 households in Zone 10; Volume 2, Appendix 3, market shares."
+    online_2021: 0.213          # main food shop online share in the survey; Covid-boosted. The model uses online.share instead
+    # Zone 10, from the zone map and the sample by postcode sector in Volume 3.
+    sectors: ["MK18 1", "MK18 2", "MK18 4", "MK18 5", "MK18 6", "MK18 7", "NN13 5", "NN13 6", "NN13 7"]
+    # Households surveyed in each sector (Volume 3). 74% of the sample is NN13, so the model's shares are also
+    # weighted by this sample for a like-for-like comparison. Sectors with no one surveyed get no weight.
+    sample: {"MK18 1": 12, "MK18 2": 10, "MK18 4": 1, "MK18 5": 0, "MK18 6": 0, "MK18 7": 2, "NN13 5": 8, "NN13 6": 44, "NN13 7": 19}
+    # All convenience goods (main and top-up together), Zone 10 market shares, Volume 2 Appendix 3 Table 1.
+    # "elsewhere" is everything outside the named centres, Buckingham included (the study is about West Northants).
+    all_convenience: {Brackley: 0.535, Towcester: 0.029, Milton Keynes: 0.044, Bicester: 0.003, elsewhere: 0.241, online: 0.138}
+    variants:
+      "Brackley sectors only (NN13 5, 6, 7)": ["NN13 5", "NN13 6", "NN13 7"]
+      "Buckingham sectors only (MK18)": ["MK18 1", "MK18 2", "MK18 4", "MK18 5", "MK18 6", "MK18 7"]
+    postcode_files: ["nn", "mk", "ox", "cv", "lu", "hp"]   # Code-Point Open files searched for the nearest postcode
+    # Main food shop, share of Zone 10 households. "group" says which model centre(s) each store sits in.
+    main_food_shop:
+      - {store: "Tesco Brackley", share: 0.264, group: "Brackley"}
+      - {store: "Online", share: 0.213, group: "online"}
+      - {store: "Sainsbury's Brackley", share: 0.181, group: "Brackley"}
+      - {store: "Tesco Buckingham", share: 0.091, group: "Buckingham"}
+      - {store: "Aldi Buckingham", share: 0.062, group: "Buckingham"}
+      - {store: "Waitrose Brackley", share: 0.062, group: "Brackley"}
+      - {store: "Asda Milton Keynes", share: 0.027, group: "Milton Keynes"}
+      - {store: "Lidl Buckingham", share: 0.023, group: "Buckingham"}
+      - {store: "Waitrose Towcester", share: 0.022, group: "Towcester"}
+    independents_and_farm_shops: 0.01   # main food shop: about 1%, each resting on one or two households
+    # Top-up shopping: named independents and markets get about 3% of top-up trips, and top-up is about 23% of
+    # food spend (Q07: a mean of 77% goes on the main shop). So independents are roughly 1 to 2% of all food spend.
+    independents_all_food: [0.01, 0.02]
+    # Model groups: centre names, or a 2011 built-up area name for a city ("bua11:").
+    groups:
+      Brackley: ["Brackley"]
+      Buckingham: ["Buckingham"]
+      Towcester: ["Towcester"]
+      Banbury: ["Banbury"]
+      Bicester: ["Bicester"]
+      Milton Keynes: ["bua11:Milton Keynes"]
+      Northampton: ["bua11:Northampton"]
+  buckinghamshire:
+    title: "Buckinghamshire retail study (2025), Buckingham and Winslow zone"
+    keeps_locally: 0.84
+    sectors: ["MK18 1", "MK18 2", "MK18 3", "MK18 4", "MK18 5", "MK18 6", "MK18 7"]   # not checked against the study's zone map
+    local_centres: ["Buckingham", "Winslow"]
+  # More areas, well away from Brackley, checked the same way (python -I towns.py validate):
+  # each zone's postcode sectors, the model weighted like the sample, in-store main food shares by centre.
+  studies:
+    herefordshire:
+      title: "Herefordshire Town Centre and Retail Assessment (Nexus Planning), household survey"
+      source: "NEMS household survey for Nexus Planning, April 2022, 750 interviews; Appendix 2, Q01 main food shop by zone, excluding nulls and internet (so in-store). herefordshire.gov.uk"
+      postcode_files: ["hr", "gl", "wr", "np", "sy", "ld"]
+      # Zones and the interviews in each sector (the survey's sector table). Zone 5's list says "HR2 8" where its
+      # sector table has HR8 2; GL18 2 had no interviews. Zone 2's table also puts 4 interviews in HR2 8, left out here.
+      zones:
+        "1A Hereford City": {"HR1 1": 56, "HR1 2": 18, "HR2 6": 33, "HR2 7": 68, "HR4 0": 66, "HR4 9": 25}
+        "1B Hereford Rural": {"HR1 3": 17, "HR1 4": 16, "HR2 0": 34, "HR2 8": 8, "HR2 9": 35, "HR3 6": 12, "HR4 7": 29, "HR4 8": 34}
+        "2 Kington": {"HR5 3": 16}
+        "3 Leominster": {"HR6 0": 12, "HR6 8": 39, "HR6 9": 38}
+        "4 Bromyard": {"HR7 4": 31}
+        "5 Ledbury": {"HR8 1": 18, "HR8 2": 49}
+        "6 Ross-on-Wye": {"HR9 5": 35, "HR9 6": 21, "HR9 7": 35}
+      groups: {Hereford: ["bua11:Hereford"], Leominster: ["bua11:Leominster"], Ledbury: ["bua11:Ledbury"],
+               Ross-on-Wye: ["bua11:Ross-on-Wye"], Bromyard: ["bua11:Bromyard"], Kington: ["bua11:Kington"]}
+      # Survey: share of in-store main food shops by the town the store is in (stores in the named towns added up).
+      survey:
+        "1A Hereford City": {Hereford: 0.975, Ledbury: 0.011, Ross-on-Wye: 0.011}
+        "1B Hereford Rural": {Hereford: 0.767, Leominster: 0.130, Ledbury: 0.018, Kington: 0.008, Ross-on-Wye: 0.004, elsewhere: 0.074}
+        "2 Kington": {Kington: 0.529, Hereford: 0.354, Leominster: 0.116}
+        "3 Leominster": {Leominster: 0.908, Hereford: 0.061, Ledbury: 0.005, elsewhere: 0.028}
+        "4 Bromyard": {Bromyard: 0.329, Hereford: 0.300, Leominster: 0.135, Ledbury: 0.114, elsewhere: 0.120}
+        "5 Ledbury": {Ledbury: 0.917, Hereford: 0.050, Ross-on-Wye: 0.006, elsewhere: 0.029}
+        "6 Ross-on-Wye": {Ross-on-Wye: 0.856, Hereford: 0.049, elsewhere: 0.095}
+    uttlesford:
+      title: "Uttlesford Retail Capacity Study Update (Nexus Planning, October 2023), household survey"
+      source: "NEMS household survey for Nexus Planning, June 2023, 607 interviews; Q01 main food shop by zone, excluding nulls and internet (so in-store). Uttlesford District Council committee papers."
+      postcode_files: ["cb", "cm", "sg"]
+      # Zone 2's list includes CM24 1 and zone 3's CM6 4, with no interviews in the sector table.
+      zones:
+        "1 Saffron Walden": {"CB10 1": 20, "CB10 2": 38, "CB11 3": 22, "CB11 4": 28}
+        "2 Stansted and Takeley": {"CM22 6": 31, "CM22 7": 22, "CM23 1": 9, "CM24 8": 19}
+        "3 Great Dunmow": {"CM6 1": 41, "CM6 2": 26, "CM6 3": 26}
+        "4 Royston area": {"SG8 7": 25, "SG8 8": 11}
+        "5 Haverhill and Sawston": {"CB21 4": 27, "CB21 6": 2, "CB22 3": 25, "CB22 4": 6, "CB9 0": 29, "CB9 7": 33, "CB9 8": 26, "CB9 9": 28}
+        "6 Braintree and Chelmsford edge": {"CM1 4": 50, "CM3 1": 19, "CM7 4": 3, "CM7 5": 30, "CM77 6": 11}
+      groups: {Saffron Walden: ["bua11:Saffron Walden"], Great Dunmow: ["bua11:Great Dunmow"], Bishop's Stortford: ["bua11:Bishop's Stortford"],
+               Haverhill: ["bua11:Haverhill"], Royston: ["bua11:Royston"], Braintree: ["bua11:Braintree"],
+               Chelmsford: ["bua11:Chelmsford"], Cambridge: ["bua11:Cambridge"], Harlow: ["bua11:Harlow"]}
+      survey:
+        "1 Saffron Walden": {Saffron Walden: 0.926, Bishop's Stortford: 0.029, Haverhill: 0.027, Braintree: 0.013, Royston: 0.004}
+        "2 Stansted and Takeley": {Bishop's Stortford: 0.609, Great Dunmow: 0.133, Harlow: 0.100, Saffron Walden: 0.072, Cambridge: 0.005, elsewhere: 0.079}
+        "3 Great Dunmow": {Great Dunmow: 0.757, Saffron Walden: 0.103, Chelmsford: 0.068, Braintree: 0.066, elsewhere: 0.004}
+        "4 Royston area": {Royston: 0.788, Saffron Walden: 0.106, Cambridge: 0.050, elsewhere: 0.056}
+        "5 Haverhill and Sawston": {Haverhill: 0.741, Cambridge: 0.187, Royston: 0.008, Saffron Walden: 0.004, elsewhere: 0.060}
+        "6 Braintree and Chelmsford edge": {Braintree: 0.365, Chelmsford: 0.355, Great Dunmow: 0.219, Bishop's Stortford: 0.029, Haverhill: 0.010, Saffron Walden: 0.005, elsewhere: 0.015}
+    south_and_vale:
+      title: "Vale of White Horse and South Oxfordshire Town Centres and Retail Study (Nexus Planning), household survey"
+      source: "NEMS household survey for Nexus Planning, July and August 2022, 1,405 interviews; appendices December 2023, Appendix 1, Q01 main food shop by zone, excluding nulls and internet (in-store). The study gives interviews by zone, not by sector, so each zone's interviews are spread over its sectors by households."
+      postcode_files: ["ox", "sn", "rg", "sl", "hp"]
+      zones:
+        "1 Abingdon": {"OX14 1": 48.9, "OX14 5": 53.1}
+        "2 Abingdon east": {"OX14 2": 29.8, "OX14 3": 33.9, "OX14 4": 36.3}
+        "3 Botley and Cumnor": {"OX1 5": 20.4, "OX2 9": 34.4, "OX13 5": 19.8, "OX13 6": 26.4}
+        "4 Faringdon": {"SN6 8": 28.7, "SN7 7": 49.2, "SN7 8": 22.1}
+        "5 Wantage and Grove": {"OX11 0": 19.9, "OX12 0": 21.3, "OX12 7": 18.8, "OX12 8": 17.9, "OX12 9": 31.5, "RG20 6": 4.6, "RG20 7": 6}
+        "6 Didcot": {"OX11 6": 23.2, "OX11 7": 34.2, "OX11 8": 24.7, "OX11 9": 17.8}
+        "7 Wallingford and Goring": {"OX10 0": 17.2, "OX10 6": 18.6, "OX10 8": 9.9, "OX10 9": 21.2, "RG8 0": 17.7, "RG8 7": 13.4, "RG8 8": 15.7, "RG8 9": 7.4}
+        "8 Wargrave and Twyford edge": {"RG4 6": 11.7, "RG5 4": 26.9, "RG9 3": 3.4, "RG10 0": 10.3, "RG10 8": 6.3, "RG10 9": 16.7, "SL6 3": 19.4, "SL6 5": 11.6, "SL6 6": 14.6}
+        "9 Henley-on-Thames": {"RG9 1": 72.8, "RG9 2": 27.2}
+        "10 Henley rural": {"RG4 9": 29.6, "RG9 4": 9.2, "RG9 5": 19, "RG9 6": 15.2, "SL7 2": 27}
+        "11 Watlington and Chinnor": {"OX9 7": 3, "OX39 4": 22.5, "OX49 5": 11.7, "HP14 3": 25.9, "HP14 4": 19.6, "HP27 0": 17.3, "HP27 9": 20.1}
+        "12 Berinsfield and Wheatley": {"OX10 7": 23.7, "OX33 1": 38, "OX44 7": 24.8, "OX44 9": 13.6}
+        "13 Thame": {"HP17 8": 26.7, "HP18 0": 32, "HP18 9": 20.8, "OX9 2": 11.9, "OX9 3": 28.6}
+      groups:
+        "Abingdon": ["bua11:Abingdon"]
+        "Faringdon": ["bua11:Faringdon"]
+        "Wantage": ["bua11:Wantage"]
+        "Didcot": ["bua11:Didcot"]
+        "Wallingford": ["bua11:Wallingford"]
+        "Henley-on-Thames": ["bua11:Henley-on-Thames"]
+        "Thame": ["bua11:Thame"]
+        "Oxford": ["bua11:Oxford"]
+        "Reading": ["bua11:Reading"]
+        "Swindon": ["bua11:Swindon"]
+        "Aylesbury": ["bua11:Aylesbury"]
+        "High Wycombe": ["bua11:High Wycombe"]
+        "Maidenhead": ["bua11:Maidenhead"]
+        "Princes Risborough": ["bua11:Princes Risborough"]
+        "Twyford": ["bua11:Twyford (Wokingham)"]
+        "Witney": ["bua11:Witney"]
+        "Bicester": ["bua11:Bicester"]
+        "Marlow": ["bua11:Marlow"]
+        "Newbury": ["bua11:Newbury/Thatcham"]
+      survey:
+        "1 Abingdon": {"Abingdon": 0.888, "Oxford": 0.064, "Didcot": 0.049}
+        "2 Abingdon east": {"Abingdon": 0.676, "Didcot": 0.235, "Faringdon": 0.025, "Wallingford": 0.022, "Oxford": 0.016}
+        "3 Botley and Cumnor": {"Abingdon": 0.513, "Oxford": 0.368, "Faringdon": 0.052, "Reading": 0.028, "Didcot": 0.018}
+        "4 Faringdon": {"Faringdon": 0.660, "Swindon": 0.243, "Wantage": 0.052, "Witney": 0.019, "Abingdon": 0.013}
+        "5 Wantage and Grove": {"Wantage": 0.549, "Faringdon": 0.208, "Didcot": 0.130, "Abingdon": 0.065, "Newbury": 0.039}
+        "6 Didcot": {"Didcot": 0.986, "Abingdon": 0.007, "Wallingford": 0.007}
+        "7 Wallingford and Goring": {"Wallingford": 0.466, "Didcot": 0.311, "Reading": 0.129, "Oxford": 0.024, "Henley-on-Thames": 0.015, "High Wycombe": 0.010, "Wantage": 0.005, "Newbury": 0.005}
+        "8 Wargrave and Twyford edge": {"Reading": 0.331, "Maidenhead": 0.298, "Twyford": 0.120, "Henley-on-Thames": 0.082, "High Wycombe": 0.048, "Wallingford": 0.021}
+        "9 Henley-on-Thames": {"Henley-on-Thames": 0.915, "Reading": 0.062, "Maidenhead": 0.007, "Twyford": 0.007}
+        "10 Henley rural": {"Henley-on-Thames": 0.367, "Reading": 0.362, "High Wycombe": 0.103, "Wallingford": 0.037, "Marlow": 0.025}
+        "11 Watlington and Chinnor": {"Princes Risborough": 0.373, "High Wycombe": 0.289, "Thame": 0.161, "Aylesbury": 0.044, "Wallingford": 0.021, "Maidenhead": 0.009, "Didcot": 0.008}
+        "12 Berinsfield and Wheatley": {"Oxford": 0.501, "Wallingford": 0.135, "Didcot": 0.036, "Abingdon": 0.014, "Thame": 0.014, "Reading": 0.007, "Bicester": 0.007}
+        "13 Thame": {"Aylesbury": 0.439, "Thame": 0.299, "Bicester": 0.072, "Princes Risborough": 0.043, "Oxford": 0.030}
+  independent_size_test: [0.5, 1, 2, 3]   # independent_size_multiplier: how the rough independent share moves (validate only)
+  # Sensitivity only, not tuning: floor-space weight a and distance decay b, against both studies.
+  sensitivity: {a: [1.0, 0.8, 0.7], b: [2.0, 2.25, 2.5]}
+
+# --- T76 side run (overture/side.py and overture/patch.py merge this in; the main run ignores it) ---------
+# Author, 7 Dec 2026: count the Overture shops, size market stalls like shops of their kind, add stalls, and use the
+# Brackley checks done by hand. See results/overture_t76/ and results/floor_area_assumptions.md.
+t76_side_run:
+  markets:
+    stall_m2: shop          # a market stall counts as a shop of its kind (median rating-list size), times days / 6
+  independents:
+    overture: cache/overture_web   # Overture-only shops with a dead website left out (overture/filter_websites.py)
+    # Overture places checked by hand round Brackley (7 Dec, by the author). Public edition: the author's private
+    # settings also drop 8 Overture listings, and not_shops drops 1 FSA entry, for businesses judged closed, out of
+    # date or not a shop open to the public. They are left out here because the ids and names identify businesses.
+    # Without them a rerun counts those 9 listings back in round Brackley: see code/README.md ("Private corrections").
+    # The three duplicates below are kept, because they only stop a business being counted twice.
+    overture_drop:
+      - 833ffd5f-8171-4087-b92a-d37dbd688147   # seasonal asparagus stall, second map point (added below as a stall)
+      - e37eb3ac-f983-4c93-9611-543787302f81   # seasonal asparagus stall (added below as a stall)
+      - cd199da0-d28d-4231-997f-e74f5bf43d47   # Boycott Farm Shop: already hand-added below
+    # FSA entries checked by hand: not (or no longer) independents. "Name|postcode".
+    not_shops:
+      - "Caked in Bread Ltd|NN13 7DP"          # now The Old Bakery, which is counted
+    extra:
+      - {name: "Old Park Organics", postcode: "NN13 5PT", kind: farm_shop, days_per_week: 1}
+      - {name: "Boycott Farm Shop", postcode: "MK18 5DJ", kind: farm_shop}
+      # Stalls (sheds, honesty boxes, roadside stalls): 15 m2, the old market stall size (author, 7 Dec).
+      - {name: "Seasonal asparagus stall", postcode: "NN13 5JQ", kind: greengrocer, size_m2: 15, season_months: 3}   # roadside stall, about April to June

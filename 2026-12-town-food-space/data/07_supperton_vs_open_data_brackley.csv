@@ -1,0 +1,14 @@
+business,where,miles_from_brackley,on_supperton,fsa_name_search,overture,verdict_after_hand_check,how_counted
+Brackley Kitchen Deli,Brackley,0.1,yes,yes (deli),-,in,FSA
+The Brackley Butcher (SR Smith & Sons),Brackley,0.2,yes,no,yes (0.84),in,Overture
+Evenley Forge,Evenley,1.2,yes,"as ""Forge Coffee"" (village shop by kind correction)",-,in,"FSA, kind corrected"
+Barnowl Farm Shop,Evenley,1.7,yes,"as ""Barnowl Jerseys"", manufacturer",gave farm shop kind,in,"FSA, kind from Overture"
+Mellow Meats,Turweston,2.1,yes,yes (butcher),-,in,FSA
+Westbury Community Shop,Westbury,2.3,yes,listed as cafe,-,in,"FSA, kind corrected"
+Glebe Farm Shop,Farthinghoe,2.8,yes,yes (farm shop),-,in,FSA
+Old Park Organics,Syresham,4.6,yes,no,no,in,hand-added (1 day in 6)
+Costow Farm Produce,Marston St Lawrence,4.6,yes,no,yes (0.97; website live),in,Overture
+Boycott Farm Shop,Buffler's Holt,4.9,yes,no,yes as butcher (1.00),in,hand-added (Overture copy dropped as duplicate)
+The Old Bakery (was Caked in Bread),Brackley,0.1,no,yes,-,in (mainly a cafe; sells bread),FSA
+Seasonal asparagus stall,Westbury,2.8,no,no,yes (0.85; Facebook only),in as seasonal stall (15 m2 x 3/12),hand-added stall
+Excluded after the hand check (pooled: 9 listings of 8 businesses),,0 to 5,no,1 of the 9,8 of the 9,"out: closed, out of date, or not a shop open to the public (pooled in the public edition)",-
