@@ -5,6 +5,7 @@ Data and analysis behind posts on Yeomanly. Each post that uses data has its own
 | Folder | Post |
 |---|---|
 | [`2026-12-town-food-space/`](2026-12-town-food-space/) | Reviewing the towns analysis with AI: independent food shop space in market towns of England and Wales |
+| [`2026-12-food-shops-abroad/`](2026-12-food-shops-abroad/) | Why does a French town have four times the food shops? Independent food shops in England, France and Ireland |
 
 This is the work of an interested amateur, not an academic: the author isn't a social scientist, and the analysis was done with the help of AI tools. Where a folder mentions a review, it was an AI review, not a scientific peer review; each folder says how it was done.
 

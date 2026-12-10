@@ -1,0 +1,129 @@
+# Word lists used by intl_indep.py: chain and non-shop words, words that keep a shop in, and generic name words.
+# The same lists as the England towns analysis (2026-12-town-food-space/code/settings.yaml).
+independents:
+  exclude:
+  - greggs
+  - subway
+  - costa
+  - starbucks
+  - cooplands
+  - birds bakery
+  - bakers oven
+  - warrens
+  - pound bakery
+  - percy ingle
+  - the bakery at
+  - tesco
+  - sainsbury
+  - asda
+  - morrisons
+  - waitrose
+  - aldi
+  - lidl
+  - iceland
+  - co-op
+  - cooperative
+  - co-operative
+  - spar
+  - londis
+  - costcutter
+  - premier
+  - one stop
+  - nisa
+  - budgens
+  - m&s
+  - marks & spencer
+  - marks and spencer
+  - farmfoods
+  - heron
+  - pet
+  - cake decorat
+  - pizza
+  - kebab
+  - chip
+  - café
+  - cafe
+  - coffee
+  - school
+  - sandwich
+  - catering
+  - wholesale
+  - cash & carry
+  - cash and carry
+  - mobile
+  - van
+  - market stall
+  - online
+  - home bakery
+  - from home
+  - at home
+  - cakes by
+  - bakes by
+  - community larder
+  - foodbank
+  - food bank
+  - community fridge
+  - cheesecake
+  - pre-school
+  - nursery
+  - fish bar
+  keep_despite_exclude:
+  - deli
+  - delicatessen
+  - farm shop
+  - butcher
+  - butchers
+  - bakery
+sizes:
+  name_stop_words:
+  - THE
+  - SHOP
+  - SHOPS
+  - FARM
+  - FARMS
+  - LTD
+  - LIMITED
+  - AND
+  - BUTCHER
+  - BUTCHERS
+  - BAKERY
+  - BAKERS
+  - BAKER
+  - FAMILY
+  - FOOD
+  - FOODS
+  - FINE
+  - FRESH
+  - FISH
+  - DELI
+  - CAFE
+  - STORE
+  - STORES
+  - STREET
+  - ROAD
+  - HIGH
+  - MARKET
+  - COUNTRY
+  - VILLAGE
+  - COMMUNITY
+  - HOUSE
+  - PLACE
+  - CHEESE
+  - KITCHEN
+  - MEATS
+  - MEAT
+  - GREENGROCER
+  - GREENGROCERS
+  - FRUIT
+  - VEGETABLES
+  - PRODUCE
+  - QUALITY
+  - TRADITIONAL
+  - LOCAL
+  - HOME
+  - GENERAL
+  - UNIT
+  - OCCUPIER
+  - PREMISES
+  - DELICATESSEN
+  - SONS

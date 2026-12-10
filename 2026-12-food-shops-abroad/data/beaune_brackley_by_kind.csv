@@ -1,0 +1,8 @@
+kind,beaune_register_within_5mi,brackley_hand_checked_within_5mi,brackley_overture_within_5mi
+baker,40,1,5
+butcher,10,2,4
+fishmonger,3,0,0
+cheese,3,0,1
+deli,5,1,1
+greengrocer,1,1,2
+farm_shop,,5,2

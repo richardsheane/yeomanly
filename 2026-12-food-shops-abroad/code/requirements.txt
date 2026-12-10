@@ -1,0 +1,10 @@
+pyarrow
+pandas
+numpy
+scipy
+pyproj
+rasterio
+rapidfuzz
+pyyaml
+matplotlib
+pillow
